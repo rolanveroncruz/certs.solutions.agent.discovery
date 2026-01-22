@@ -1,0 +1,64 @@
+name: Release Builder
+
+# Trigger: Only run when we push a tag starting with "v" (e.g. v0.0.1)
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.23'
+
+      # 1. Build Windows
+      - name: Build Windows
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: 0
+        run: go build -o agent-discovery-windows.exe .
+
+      # 2. Build Linux
+      - name: Build Linux
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: 0
+        run: go build -o agent-discovery-linux .
+
+      # 3. Build macOS (Apple Silicon & Intel)
+      # We cross-compile from Linux for Mac, which works fine for pure Go
+      - name: Build macOS (ARM64)
+        env:
+          GOOS: darwin
+          GOARCH: arm64
+        run: go build -o agent-discovery-darwin-arm64 .
+
+      - name: Build macOS (Intel)
+        env:
+          GOOS: darwin
+          GOARCH: amd64
+        run: go build -o agent-discovery-darwin-amd64 .
+
+      # 4. Create Release and Upload Files
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            agent-discovery-windows.exe
+            agent-discovery-linux
+            agent-discovery-darwin-arm64
+            agent-discovery-darwin-amd64
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
