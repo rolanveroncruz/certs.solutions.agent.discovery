@@ -4,24 +4,31 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/service"
+	_ "github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/service"
+	"github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/system"
 )
 
 func main() {
 	fmt.Println("--- Agent Discovery Tool Started ---")
 
 	// 1. Get the scanner (Magic happens here via build tags)
-	scanner := service.NewScanner()
+	scanner := system.NewScanner()
 
-	// 2. Run the discovery
-	services, err := scanner.ListServices()
+	// 2. Get OS Information
+	osInfo, err := scanner.GetOSInfo()
 	if err != nil {
-		log.Fatalf("Error discovering services: %v", err)
+		log.Printf("Warning: Could not get OS info: %v", err)
+	} else {
+		fmt.Printf("System: %s %s (Kernel %s)\n", osInfo.Platform, osInfo.Version, osInfo.Kernel)
 	}
 
-	// 3. Output results
-	fmt.Printf("Found %d services:\n", len(services))
-	for _, s := range services {
-		fmt.Println(s)
+	// 3.  Get Hardware Information
+	hwInfo, err := scanner.GetHardwareInfo()
+	if err != nil {
+		log.Printf("Warning: Could not get Hardware info: %v", err)
+	} else {
+		ramGB := float64(hwInfo.TotalMemory) / (1024 * 1024 * 1024)
+		fmt.Printf("CPU:    %s(%d Cores)\n", hwInfo.CPUModel, hwInfo.CPUCores)
+		fmt.Printf("Memory: %.2f GB\n", ramGB)
 	}
 }
