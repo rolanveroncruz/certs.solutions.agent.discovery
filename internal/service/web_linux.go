@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,7 +39,13 @@ func (n *NginxStrategy) Name() string { return "Nginx" }
 func (n *NginxStrategy) IsRunning() bool {
 	// Check systemd first
 	err := exec.Command("systemctl", "is-active", "--quiet", "nginx").Run()
-	return err == nil
+	running := err == nil
+	if running {
+		slog.Info("Nginx is running via systemd")
+	} else {
+		slog.Info("Nginx is NOT running via systemd")
+	}
+	return running
 }
 
 func (n *NginxStrategy) ReloadService() error {
@@ -51,14 +58,17 @@ func (n *NginxStrategy) GetConfigFile() (string, error) {
 	// Output is usually: "configuration file /etc/nginx/nginx.conf syntax is ok"
 	// We extract the path.
 	if err != nil && !strings.Contains(string(out), "syntax is ok") {
+		slog.Error("nginx -t failed: %s", string(out))
 		return "", fmt.Errorf("nginx -t failed: %s", string(out))
 	}
 
 	re := regexp.MustCompile(`configuration file (.+?) syntax`)
 	matches := re.FindStringSubmatch(string(out))
 	if len(matches) > 1 {
+		slog.Info("Nginx config file candidate: %s", matches[1])
 		return matches[1], nil
 	}
+	slog.Info("Nginx config file candidate not found, falling back to default /etc/nginx/nginx.conf")
 	return "/etc/nginx/nginx.conf", nil // Fallback default
 }
 
