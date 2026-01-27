@@ -3,7 +3,14 @@
 package service
 
 import (
+	"bufio"
+	"bytes"
+	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
 )
 
 func discoverWebServers() []WebServer {
