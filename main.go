@@ -3,12 +3,20 @@ package main
 import (
 	"fmt"
 	"log"
+	"os"
 
 	"github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/service"
 	"github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/system"
 )
 
 func main() {
+	if !system.IsAdmin() {
+		fmt.Println("❌ CRITICAL ERROR: This agent requires superuser/administrator privileges.")
+		fmt.Println("   - Linux: Run with 'sudo'")
+		fmt.Println("   - Windows: Right-click and 'Run as Administrator'")
+		os.Exit(1)
+	}
+	fmt.Println("Running with elevated privileges.")
 	fmt.Println("--- Agent Discovery Tool Started ---")
 
 	// 1. Get the scanner (Magic happens here via build tags)
