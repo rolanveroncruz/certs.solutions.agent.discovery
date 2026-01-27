@@ -24,7 +24,7 @@ linux:
 darwin:
 	@echo "Building for macOS..."
 	@mkdir -p $(BIN_DIR)
-	@go build -o $(BIN_DIR)/$(BINARY_NAME)-darwin main.go
+	@CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 @go build -o $(BIN_DIR)/$(BINARY_NAME)-darwin main.go
 
 # Clean up artifacts
 clean:
