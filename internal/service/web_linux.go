@@ -7,7 +7,7 @@ import (
 )
 
 func discoverWebServers() []WebServer {
-	return []WebServer{
+	strategies := []WebServer{
 		&NginxStrategy{},
 		&ApacheStrategy{},
 	}
