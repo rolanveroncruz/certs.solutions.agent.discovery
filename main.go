@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"log"
 
-	_ "github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/service"
+	"github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/service"
 	"github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/system"
 )
 
@@ -30,5 +30,38 @@ func main() {
 		ramGB := float64(hwInfo.TotalMemory) / (1024 * 1024 * 1024)
 		fmt.Printf("CPU:    %s(%d Cores)\n", hwInfo.CPUModel, hwInfo.CPUCores)
 		fmt.Printf("Memory: %.2f GB\n", ramGB)
+	}
+
+	// 4. Get WebServer Information
+	fmt.Println("--- Attempting WebServer Discovery ---")
+	activeServers := service.RunDiscovery()
+
+	if len(activeServers) == 0 {
+		fmt.Println("No active supported WebServers Found")
+	}
+	// 2. Iterate and Remediate
+	for _, srv := range activeServers {
+		fmt.Printf("Processing %s...\n", srv.Name())
+
+		configPath, _ := srv.GetConfigFile()
+		locations, _ := srv.FindCertPaths(configPath)
+
+		for _, loc := range locations {
+			// Assume we fetched these bytes from your central server
+			newCert := []byte("...new cert data...")
+			newKey := []byte("...new key data...")
+
+			// POLYMORPHISM IN ACTION:
+			// If this is Linux, it writes a file.
+			// If this is Windows IIS, it imports to the store.
+			// Main doesn't care.
+			err := srv.InstallCertificate(newCert, newKey, loc)
+
+			if err != nil {
+				log.Printf("❌ Failed to update %s: %v\n", srv.Name(), err)
+			} else {
+				fmt.Printf("✅ Successfully updated %s\n", srv.Name())
+			}
+		}
 	}
 }
