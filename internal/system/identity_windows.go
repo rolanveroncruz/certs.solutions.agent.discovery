@@ -3,40 +3,34 @@
 package system
 
 import (
-	"syscall"
-	"unsafe"
+	"golang.org/x/sys/windows"
 )
 
 func isAdmin() bool {
-	var sid *syscall.SID
+	var sid *windows.SID
 
-	// Although this looks complex, it is the standard "Microsoft Way" to check for admin:
-	// We verify if the current process token contains the "Administrators" group SID.
-	err := syscall.AllocateAndInitializeSid(
-		&syscall.SECURITY_NT_AUTHORITY,
+	// 1. Create the SID for the Administrators group
+	// We use the "windows" package instead of "syscall"
+	err := windows.AllocateAndInitializeSid(
+		&windows.SECURITY_NT_AUTHORITY,
 		2,
-		syscall.SECURITY_BUILTIN_DOMAIN_RID,
-		syscall.DOMAIN_ALIAS_RID_ADMINS,
+		windows.SECURITY_BUILTIN_DOMAIN_RID,
+		windows.DOMAIN_ALIAS_RID_ADMINS,
 		0, 0, 0, 0, 0, 0,
 		&sid)
 	if err != nil {
 		return false
 	}
-	defer syscall.FreeSid(sid)
 
-	// Connect to the Windows API (advapi32.dll)
-	modAdvapi32 := syscall.NewLazyDLL("advapi32.dll")
-	procCheckTokenMembership := modAdvapi32.NewProc("CheckTokenMembership")
+	// 2. Ensure we free the memory when done
+	defer windows.FreeSid(sid)
 
-	// Call CheckTokenMembership(NULL, sid, &isMember)
-	// token=0 means "use the current process token"
-	var isMember int32
-	ret, _, _ := procCheckTokenMembership.Call(
-		0,
-		uintptr(unsafe.Pointer(sid)),
-		uintptr(unsafe.Pointer(&isMember)),
-	)
+	// 3. Check if the current process token (Token 0) belongs to that SID
+	// The windows package provides a helper method .IsMember() on the token
+	isMember, err := windows.Token(0).IsMember(sid)
+	if err != nil {
+		return false
+	}
 
-	// ret is non-zero on success, and isMember will be 1 if we are admin
-	return ret != 0 && isMember != 0
+	return isMember
 }
