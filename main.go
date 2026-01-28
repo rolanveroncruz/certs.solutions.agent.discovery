@@ -2,12 +2,13 @@ package main
 
 import (
 	"fmt"
-	"gopkg.in/natefinch/lumberjack.v2"
 	"io"
 	"log"
 	"log/slog"
 	"os"
 	"path/filepath"
+
+	"gopkg.in/natefinch/lumberjack.v2"
 
 	"github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/service"
 	"github.com/rolanveroncruz/certs.solutions.agent.discovery/internal/system"
@@ -66,17 +67,17 @@ func main() {
 	if err != nil {
 		slog.Info("Warning: Could not get OS info: %v", err)
 	} else {
-		slog.Info("System: %s %s (Kernel %s)\n", osInfo.Platform, osInfo.Version, osInfo.Kernel)
+		slog.Info("Scanned hardware:", "Platform", osInfo.Platform, "Version", osInfo.Version, "Kernel", osInfo.Kernel)
 	}
 
 	// 5.  Get Hardware Information
 	hwInfo, err := scanner.GetHardwareInfo()
 	if err != nil {
-		slog.Info("Warning: Could not get Hardware info: %v", err)
+		slog.Info("Warning: Could not get Hardware info", "error", err)
 	} else {
 		ramGB := float64(hwInfo.TotalMemory) / (1024 * 1024 * 1024)
-		slog.Info("CPU:    %s(%d Cores)\n", hwInfo.CPUModel, hwInfo.CPUCores)
-		slog.Info("Memory: %.2f GB\n", ramGB)
+		slog.Info("", "CPU Model", hwInfo.CPUModel, "CPU Cores", hwInfo.CPUCores)
+		slog.Info("", "Memory(GB):", ramGB)
 	}
 
 	// 6. Get WebServer Information
@@ -88,17 +89,17 @@ func main() {
 	}
 	// 2. Iterate and Remediate
 	for _, srv := range activeServers {
-		slog.Info("Processing %s...\n", srv.Name())
+		slog.Info("Processing ", "Webserver", srv.Name())
 
 		configPath, _ := srv.GetConfigFile()
-		slog.Info("Config File: %s\n", configPath)
+		slog.Info("", "Config File(path)", configPath)
 		locations, _ := srv.FindCertPaths(configPath)
 		if len(locations) == 0 {
 			slog.Info("No certificates found in config file.")
 			continue
 		} else {
 			for _, loc := range locations {
-				slog.Info("Candidate certificate at: %s...\n", loc.ConfigFile)
+				slog.Info("Candidate certificate found", "location", loc.ConfigFile)
 			}
 		}
 

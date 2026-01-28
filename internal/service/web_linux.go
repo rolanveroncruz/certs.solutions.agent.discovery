@@ -65,7 +65,7 @@ func (n *NginxStrategy) GetConfigFile() (string, error) {
 	re := regexp.MustCompile(`configuration file (.+?) syntax`)
 	matches := re.FindStringSubmatch(string(out))
 	if len(matches) > 1 {
-		slog.Info("Nginx config file candidate: %s", matches[1])
+		slog.Info("Nginx config", "file candidate", matches[1])
 		return matches[1], nil
 	}
 	slog.Info("Nginx config file candidate not found, falling back to default /etc/nginx/nginx.conf")
